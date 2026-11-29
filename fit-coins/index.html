@@ -6,20 +6,20 @@
 <style>
 /* Layout: one-column app shell, balance header on top, tab bar fixed at the bottom on phones, side rail on wide screens */
 :root{
-  --bg:#EEF3F1; --surface:#FFFFFF; --sunk:#E3EBE8; --fg:#10201C; --muted:#566B65; --line:#D3DFDB;
-  --accent:#0C7A63; --accent-ink:#FFFFFF; --accent-soft:#D6EEE7;
+  --bg:#EEF3FB; --surface:#FFFFFF; --sunk:#E3EAF6; --fg:#0D1B34; --muted:#55657F; --line:#D3DCEB;
+  --accent:#1D5BD8; --accent-ink:#FFFFFF; --accent-soft:#DCE7FB;
   --coin:#B57A06; --coin-soft:#FBF0D6; --danger:#B3362D; --danger-soft:#F8E1DE; --good:#1C7F47;
   --f-display:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;
   --f-body:"IBM Plex Sans Arabic","Readex Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:12px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0C1412; --surface:#14201D; --sunk:#0F1916; --fg:#E4EEEA; --muted:#93A9A2; --line:#24352F;
-  --accent:#3DBE9A; --accent-ink:#04241B; --accent-soft:#173A31;
+  --bg:#0B1220; --surface:#121B2E; --sunk:#0E1626; --fg:#E6ECF7; --muted:#93A1BA; --line:#22304A;
+  --accent:#5B8EF0; --accent-ink:#071433; --accent-soft:#1A2B4F;
   --coin:#F0B93A; --coin-soft:#33280F; --danger:#F07468; --danger-soft:#3A1D1A; --good:#5BD08A; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0C1412; --surface:#14201D; --sunk:#0F1916; --fg:#E4EEEA; --muted:#93A9A2; --line:#24352F;
-  --accent:#3DBE9A; --accent-ink:#04241B; --accent-soft:#173A31;
+  --bg:#0B1220; --surface:#121B2E; --sunk:#0E1626; --fg:#E6ECF7; --muted:#93A1BA; --line:#22304A;
+  --accent:#5B8EF0; --accent-ink:#071433; --accent-soft:#1A2B4F;
   --coin:#F0B93A; --coin-soft:#33280F; --danger:#F07468; --danger-soft:#3A1D1A; --good:#5BD08A; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0}
@@ -113,7 +113,7 @@ th{color:var(--muted);font-weight:500;font-size:.78rem}
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fcG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD866"/><stop offset=".55" stop-color="#F0B429"/><stop offset="1" stop-color="#C98706"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#fcG)"/><circle cx="32" cy="32" r="24.5" fill="none" stroke="#FFF3C4" stroke-opacity=".7" stroke-width="1.6"/><path d="M15 37h9l4.5-8 6.5 15 8-24M37.5 23.5l5.5-3.5 3 6" fill="none" stroke="#0A4D3F" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="fcB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3AA0FF"/><stop offset="1" stop-color="#1747C9"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="url(#fcB)"/><path d="M50 74C30 60 24 50 24 41a12 12 0 0 1 26-6 12 12 0 0 1 26 6c0 9-6 19-26 33z" fill="#fff"/><path d="M28 50h10l4-7 6 13 5-9h19" fill="none" stroke="#1747C9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1 id="appName">Fit Coins</h1>
     </div>
     <div class="tools">
@@ -297,6 +297,7 @@ function viewHome(){
   '<div class="grid g2"><section class="card"><div class="row between"><h3>'+t("chart")+'</h3><button type="button" class="primary" data-goto="log">'+t("log")+'</button></div>'+weekChart(p)+'</section>'+
   '<section class="card"><h3>'+t("teamBoard")+'</h3>'+board(tb.map(([id,v])=>[tName(id),v,id===p.team]))+'<h3>'+t("soloBoard")+'</h3>'+board(pb.map(([id,v])=>[pName(id)+(id===S.me?" ("+t("you")+")":""),v,id===S.me]))+
   (open?'<button type="button" data-goto="ch">'+t("ch")+' · '+fmt(open)+'</button>':'')+'</section></div>'+
+  '<section class="card"><h3>'+t("yourTeam")+'</h3><div class="row"><select id="myTeam" style="flex:1;min-width:0">'+Object.entries(S.teams).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,x])=>'<option value="'+esc(id)+'"'+(id===p.team?' selected':'')+'>'+esc(x.name)+'</option>').join("")+'</select><button type="button" data-act="setteam">'+t("change")+'</button></div></section>'+
   '<section class="card"><h3>'+t("rules")+'</h3><div class="grid g2 small"><span>'+t("steps")+': '+t("rStep")+'</span><span>'+t("workout")+': '+t("rWork")+'</span><span>'+t("water")+': '+t("rWater")+'</span><span>'+t("sleep")+': '+t("rSleep")+'</span><span>'+t("rStreak")+'</span></div></section></div>';
 }
 function board(rows){if(!rows.length)return '<div class="empty small">'+t("noPart")+'</div>';
@@ -430,6 +431,7 @@ document.addEventListener("click",async ev=>{
     b.disabled=true;
     if(nt){const tid="t_"+uid();if(!await put("teams/"+tid,{name:nt.slice(0,30),by:S.me,t:Date.now()})){b.disabled=false;return}team=tid}
     if(await put("players/"+S.me,{nick:nick.slice(0,30),team:team||"",days:{},ledger:{},orders:{},joined:{},t:Date.now()}))toast(t("saved"));else b.disabled=false;return}
+  if(a==="setteam"){const v=$("#myTeam").value;if(!v||v===myP().team)return;document.activeElement.blur();if(await upd("players/"+S.me,{team:v}))toast(t("saved"));return}
   if(a==="walk"){W.on?stopWalk():startWalk();return}
   if(a==="add-steps"){const v=Math.max(0,Math.min(R.stepCap,parseInt($("#mSteps").value,10)||0));if(!v)return;const r=(myP().days||{})[today()]||{};await saveDay({stepsManual:Math.min(R.stepCap,(r.stepsManual||0)+v)});toast(t("saved"));return}
   if(a==="work"){const r=(myP().days||{})[today()]||{};const v=Math.max(0,Math.min(R.workCap,(r.workout||0)+Number(b.dataset.v)));saveDay({workout:v});return}
