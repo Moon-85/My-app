@@ -1,0 +1,488 @@
+<title>Fit Coins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>
+/* Layout: one-column app shell, balance header on top, tab bar fixed at the bottom on phones, side rail on wide screens */
+:root{
+  --bg:#EEF3F1; --surface:#FFFFFF; --sunk:#E3EBE8; --fg:#10201C; --muted:#566B65; --line:#D3DFDB;
+  --accent:#0C7A63; --accent-ink:#FFFFFF; --accent-soft:#D6EEE7;
+  --coin:#B57A06; --coin-soft:#FBF0D6; --danger:#B3362D; --danger-soft:#F8E1DE; --good:#1C7F47;
+  --f-display:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Arabic","Readex Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1412; --surface:#14201D; --sunk:#0F1916; --fg:#E4EEEA; --muted:#93A9A2; --line:#24352F;
+  --accent:#3DBE9A; --accent-ink:#04241B; --accent-soft:#173A31;
+  --coin:#F0B93A; --coin-soft:#33280F; --danger:#F07468; --danger-soft:#3A1D1A; --good:#5BD08A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1412; --surface:#14201D; --sunk:#0F1916; --fg:#E4EEEA; --muted:#93A9A2; --line:#24352F;
+  --accent:#3DBE9A; --accent-ink:#04241B; --accent-soft:#173A31;
+  --coin:#F0B93A; --coin-soft:#33280F; --danger:#F07468; --danger-soft:#3A1D1A; --good:#5BD08A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.25}
+h2{font-size:1.15rem}h3{font-size:1rem}
+.num{font-variant-numeric:tabular-nums;font-family:var(--f-display)}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 96px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{font-size:1.35rem;letter-spacing:.01em}
+.tools{display:flex;gap:8px}
+button,.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.coin{background:var(--coin);color:#1C1300;border-color:var(--coin);font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--danger);border-color:var(--danger)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;color:var(--fg);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px;min-width:0}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}.small{font-size:.82rem}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:20px;display:grid;gap:14px;grid-template-columns:1fr auto;align-items:end}
+.hero .bal{font-size:2.6rem;font-weight:700;line-height:1}
+.hero .lbl{opacity:.85;font-size:.85rem;letter-spacing:.04em}
+.hero .side{display:grid;gap:4px;text-align:end}
+.stat{display:grid;gap:2px;padding:12px;border-radius:10px;background:var(--sunk)}
+.stat b{font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+.coinchip{display:inline-flex;align-items:center;gap:4px;background:var(--coin-soft);color:var(--coin);border-radius:999px;padding:2px 10px;font-weight:600;font-family:var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:600;background:var(--sunk);color:var(--muted)}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--coin-soft);color:var(--coin)}
+.pill.bad{background:var(--danger-soft);color:var(--danger)}
+nav.tabs{position:fixed;inset:auto 0 0 0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+nav.tabs button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;font-size:.72rem;padding:4px 6px;color:var(--muted);min-width:0}
+nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+nav.tabs svg{width:22px;height:22px}
+.meter{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.act{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}
+.act .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.act .ic svg{width:24px;height:24px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{min-width:40px;padding:6px}
+.stepper output{min-width:48px;text-align:center;font-family:var(--f-display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.walk{display:grid;justify-items:center;gap:10px;padding:20px;border-radius:14px;background:var(--sunk);text-align:center}
+.walk .big{font-size:3rem;font-weight:700;font-family:var(--f-display);font-variant-numeric:tabular-nums;line-height:1}
+.walk.on{background:var(--accent-soft)}
+.list{display:grid;gap:0}
+.list>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.list>div:last-child{border-bottom:0}
+.rank{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:var(--sunk);font-weight:600;font-family:var(--f-display);font-size:.85rem}
+.rank.r1{background:var(--coin);color:#1C1300}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border-radius:999px;padding:4px 14px;min-height:34px}
+.chips button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.item{display:grid;gap:10px;align-content:space-between}
+.item .tag{font-size:.75rem;color:var(--muted);letter-spacing:.04em}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
+.chart .val{fill:var(--fg);font-weight:600;font-family:var(--f-display)}
+.chart .grid line{stroke:var(--line);stroke-width:1}
+.chart .bar{fill:var(--accent)}
+.chart .bar.today{fill:var(--coin)}
+.chart .hit:hover+.bar,.chart .hit:focus+.bar{opacity:.75}
+.tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);font-size:.8rem;padding:4px 8px;border-radius:6px;z-index:20}
+.notice{padding:10px 12px;border-radius:10px;background:var(--coin-soft);color:var(--fg);font-size:.88rem}
+.notice.err{background:var(--danger-soft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;font-size:.9rem;max-width:90vw}
+.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:.78rem}
+@media (min-width:900px){
+  nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);inset:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;justify-content:flex-start;gap:4px;padding:6px}
+  nav.tabs button{grid-auto-flow:column;gap:6px;font-size:.88rem;padding:6px 12px}
+  nav.tabs button[aria-current="page"]{background:var(--accent-soft)}
+  .wrap{padding-bottom:32px}
+  .toast{bottom:24px}
+}
+@media (prefers-reduced-motion:no-preference){.walk.on .big{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.7}}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="var(--coin)"/><circle cx="17" cy="17" r="11.5" fill="none" stroke="var(--coin-soft)" stroke-width="2"/><path d="M13 11h9M13 11v12M13 17h7" stroke="var(--coin-soft)" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <h1 id="appName">Fit Coins</h1>
+    </div>
+    <div class="tools">
+      <button id="langBtn" class="ghost" type="button">English</button>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="sections"></nav>
+  <main id="main"><div class="empty" id="boot">جارٍ التحميل…</div></main>
+</div>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+// ---------- i18n ----------
+const T={
+ar:{app:"فِت كوينز",other:"English",home:"الرئيسية",log:"النشاط",ch:"التحديات",store:"المتجر",hist:"السجل",admin:"الإدارة",
+balance:"رصيدك",coins:"عملة",today:"اليوم",streak:"أيام متتالية",week:"هذا الأسبوع",todayCoins:"عملات اليوم",
+steps:"الخطوات",workout:"التمرين",water:"الماء",sleep:"النوم",min:"دقيقة",cups:"كوب",hours:"ساعة",
+startWalk:"ابدأ المشي",stopWalk:"إيقاف المشي",walking:"جارٍ العدّ… أبقِ الصفحة مفتوحة",
+sensorNA:"عدّاد الخطوات غير متاح على هذا الجهاز أو في هذا العرض. أدخل الخطوات يدوياً.",
+sensorDenied:"لم يُسمح باستخدام حساس الحركة. أدخل الخطوات يدوياً.",
+manualSteps:"إضافة خطوات يدوياً",add:"إضافة",save:"حفظ",saved:"تم الحفظ",
+rules:"قواعد العملات",rStep:"10 عملات لكل 1,000 خطوة",rWork:"20 عملة لكل 10 دقائق",rWater:"5 عملات لكل كوب، حتى 8 أكواب",rSleep:"50 عملة عند 7 ساعات نوم أو أكثر",rStreak:"100 عملة عن كل 7 أيام متتالية",
+sleepHours:"ساعات نوم الليلة الماضية",
+join:"اشترك",joined:"مشترك",fee:"رسوم الاشتراك",bonus:"الجائزة الإضافية",pot:"مجموع الجائزة",ends:"ينتهي",started:"يبدأ",
+lb:"الترتيب",settle:"إنهاء وتوزيع الجائزة",create:"إنشاء تحدٍّ",solo:"فردي",team:"بين الفرق",metric:"المقياس",period:"المدة",
+weekly:"أسبوعي",monthly:"شهري",mCoins:"عملات النشاط",mSteps:"الخطوات",title:"اسم التحدي",open:"مفتوح",done:"انتهى",winner:"الفائز",
+noCh:"لا توجد تحديات حالياً.",participants:"مشترك",
+buy:"شراء",confirm:"تأكيد الشراء",cancel:"إلغاء",notEnough:"الرصيد غير كافٍ",myOrders:"طلباتي",
+pending:"قيد المراجعة",delivered:"تم التسليم",rejected:"مرفوض",code:"رمز القسيمة",deliver:"تسليم",reject:"رفض",
+all:"الكل",catR:"مطاعم صحية",catG:"اشتراكات جيم",catS:"أدوات رياضية",catH:"منتجات صحية للبيت",
+noItems:"المتجر فارغ. يضيف المشرف المنتجات من صفحة الإدارة.",
+orders:"طلبات الشراء",noOrders:"لا توجد طلبات معلقة.",catalog:"منتجات المتجر",price:"السعر",nameAr:"الاسم بالعربي",nameEn:"الاسم بالإنجليزي",category:"الفئة",remove:"حذف",
+members:"الأعضاء",member:"العضو",teamCol:"الفريق",
+welcome:"أهلاً بك في فِت كوينز",welcomeSub:"اجمع العملات من نشاطك اليومي، نافس فريقك، واستبدلها بقسائم ومكافآت صحية.",
+nick:"اسمك كما يظهر للفريق",chooseTeam:"اختر فريقك",newTeam:"أو أنشئ فريقاً جديداً",teamName:"اسم الفريق الجديد",start:"ابدأ",
+loading:"جارٍ التحميل…",slow:"تعذّر الوصول إلى البيانات حتى الآن. تحقّق من الاتصال.",
+noDb:"البيانات المشتركة غير متاحة في هذا العرض. افتح التطبيق من claude.ai بعد تسجيل الدخول.",
+readonly:"صلاحيتك للعرض فقط. اطلب من المشرفة دعوتك بصلاحية تعديل.",
+noHist:"لا توجد حركات بعد.",dayAct:"نشاط يوم",kFee:"رسوم تحدٍّ",kPrize:"جائزة تحدٍّ",kBuy:"شراء",kRefund:"استرداد",kAdj:"تعديل",
+paidFee:"تم الاشتراك وخصم الرسوم",bought:"تم إرسال الطلب",settled:"تم توزيع الجائزة",
+yourTeam:"فريقك",change:"تغيير",teamBoard:"ترتيب الفرق هذا الأسبوع",soloBoard:"ترتيب الأعضاء هذا الأسبوع",
+noPart:"لا يوجد مشتركون بعد.",noWinner:"لا يوجد مشتركون، لم تُوزّع جائزة.",
+days:["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"],
+adminNote:"أنتِ المشرفة. هنا تُنشئين التحديات وتوزّعين الجوائز وتسلّمين الطلبات وتُعدّلين المتجر.",
+history:"حركة العملات",chart:"عملات آخر 7 أيام",you:"أنت"},
+en:{app:"Fit Coins",other:"عربي",home:"Home",log:"Activity",ch:"Challenges",store:"Store",hist:"History",admin:"Admin",
+balance:"Your balance",coins:"coins",today:"Today",streak:"Day streak",week:"This week",todayCoins:"Today's coins",
+steps:"Steps",workout:"Workout",water:"Water",sleep:"Sleep",min:"min",cups:"cups",hours:"hrs",
+startWalk:"Start walking",stopWalk:"Stop walking",walking:"Counting… keep this page open",
+sensorNA:"Step counter isn't available on this device or view. Enter steps manually.",
+sensorDenied:"Motion sensor access was not allowed. Enter steps manually.",
+manualSteps:"Add steps manually",add:"Add",save:"Save",saved:"Saved",
+rules:"Coin rules",rStep:"10 coins per 1,000 steps",rWork:"20 coins per 10 minutes",rWater:"5 coins per cup, up to 8 cups",rSleep:"50 coins for 7+ hours of sleep",rStreak:"100 coins for every 7-day streak",
+sleepHours:"Hours slept last night",
+join:"Join",joined:"Joined",fee:"Entry fee",bonus:"Bonus prize",pot:"Total prize",ends:"Ends",started:"Starts",
+lb:"Leaderboard",settle:"Close and pay out",create:"Create challenge",solo:"Individual",team:"Team vs team",metric:"Metric",period:"Duration",
+weekly:"Weekly",monthly:"Monthly",mCoins:"Activity coins",mSteps:"Steps",title:"Challenge name",open:"Open",done:"Closed",winner:"Winner",
+noCh:"No challenges right now.",participants:"joined",
+buy:"Buy",confirm:"Confirm purchase",cancel:"Cancel",notEnough:"Not enough coins",myOrders:"My orders",
+pending:"Pending",delivered:"Delivered",rejected:"Rejected",code:"Voucher code",deliver:"Deliver",reject:"Reject",
+all:"All",catR:"Healthy restaurants",catG:"Gym memberships",catS:"Sports gear",catH:"Healthy home",
+noItems:"The store is empty. The admin adds items from the Admin page.",
+orders:"Purchase requests",noOrders:"No pending requests.",catalog:"Store items",price:"Price",nameAr:"Arabic name",nameEn:"English name",category:"Category",remove:"Delete",
+members:"Members",member:"Member",teamCol:"Team",
+welcome:"Welcome to Fit Coins",welcomeSub:"Earn coins from daily activity, compete with your team, and swap them for vouchers and healthy rewards.",
+nick:"Your name as the team sees it",chooseTeam:"Choose your team",newTeam:"Or create a new team",teamName:"New team name",start:"Start",
+loading:"Loading…",slow:"Can't reach the data yet. Check your connection.",
+noDb:"Shared data isn't available in this view. Open the app on claude.ai while signed in.",
+readonly:"You have view-only access. Ask the admin to invite you with edit access.",
+noHist:"No activity yet.",dayAct:"Activity on",kFee:"Challenge fee",kPrize:"Challenge prize",kBuy:"Purchase",kRefund:"Refund",kAdj:"Adjustment",
+paidFee:"Joined, fee deducted",bought:"Request sent",settled:"Prize paid out",
+yourTeam:"Your team",change:"Change",teamBoard:"Team ranking this week",soloBoard:"Member ranking this week",
+noPart:"No one has joined yet.",noWinner:"No participants, no prize paid.",
+days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+adminNote:"You are the admin. Create challenges, pay out prizes, deliver orders and edit the store here.",
+history:"Coin history",chart:"Coins, last 7 days",you:"you"}
+};
+let lang="ar"; try{lang=localStorage.getItem("fc_lang")||"ar"}catch(e){}
+let tab="home"; try{tab=localStorage.getItem("fc_tab")||"home"}catch(e){}
+const t=k=>(T[lang][k]??k);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const fmt=n=>Number(n||0).toLocaleString(lang==="ar"?"ar-AE":"en-US");
+const $=s=>document.querySelector(s);
+
+// ---------- rules ----------
+const R={stepPer:1000,stepCoins:10,stepCap:30000,workPer:10,workCoins:20,workCap:180,water:5,waterCap:8,sleepH:7,sleepCoins:50,streak:7,streakCoins:100};
+function dayCoins(r){if(!r)return 0;const s=(r.stepsSensor||0)+(r.stepsManual||0);
+  return Math.floor(Math.min(s,R.stepCap)/R.stepPer)*R.stepCoins+Math.floor(Math.min(r.workout||0,R.workCap)/R.workPer)*R.workCoins+Math.min(r.water||0,R.waterCap)*R.water+((r.sleep||0)>=R.sleepH?R.sleepCoins:0)}
+const daySteps=r=>r?(r.stepsSensor||0)+(r.stepsManual||0):0;
+const iso=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return iso(d)};
+function weekStart(){const d=new Date();d.setDate(d.getDate()-d.getDay());return iso(d)}
+function stats(p){
+  const days=p.days||{};const keys=Object.keys(days).filter(k=>dayCoins(days[k])>0).sort();
+  let act=0;for(const k in days)act+=dayCoins(days[k]);
+  let bonus=0,run=0,prev=null;for(const k of keys){run=(prev&&addDays(prev,1)===k)?run+1:1;if(run%R.streak===0)bonus+=R.streakCoins;prev=k}
+  let led=0;for(const k in (p.ledger||{}))led+=Number(p.ledger[k].a)||0;
+  const set=new Set(keys);let cur=0,d=today();if(!set.has(d))d=addDays(d,-1);while(set.has(d)){cur++;d=addDays(d,-1)}
+  return{balance:act+bonus+led,act,bonus,led,streak:cur}
+}
+function rangeScore(p,start,end,metric){let s=0;const days=p.days||{};for(const k in days){if(k>=start&&k<=end)s+=metric==="steps"?daySteps(days[k]):dayCoins(days[k])}return s}
+
+// ---------- state ----------
+const S={db:null,user:null,me:null,owner:false,canWrite:true,players:{},teams:{},challenges:{},catalog:{},loaded:{},err:"",slow:false,cat:"all",confirm:null,dirty:false,draftWork:0,draftSleep:null};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(msg){const el=$("#toast");el.textContent=msg;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2400)}
+const myP=()=>S.players[S.me]||null;
+const pName=id=>{const p=S.players[id];return (p&&p.nick)||"—"};
+const tName=id=>{const x=S.teams[id];return x?x.name:"—"};
+
+// ---------- icons ----------
+const I={
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+ch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
+store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1 12H5zM8 8a4 4 0 0 1 8 0"/></svg>',
+hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+steps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM6 16h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM14 19h4v1a2 2 0 0 1-4 0z"/></svg>',
+workout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>',
+water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
+sleep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 15A8 8 0 1 1 9 4a6.5 6.5 0 0 0 11 11z"/></svg>'
+};
+const coin=n=>'<span class="coinchip">'+fmt(n)+'</span>';
+
+// ---------- render ----------
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#langBtn").textContent=t("other");$("#appName").textContent=t("app")}
+function renderTabs(){
+  const list=["home","log","ch","store","hist"];if(S.owner)list.push("admin");
+  if(!list.includes(tab))tab="home";
+  $("#tabs").innerHTML=list.map(k=>'<button type="button" data-tab="'+k+'"'+(k===tab?' aria-current="page"':'')+'>'+I[k]+'<span>'+t(k)+'</span></button>').join("");
+}
+function render(){
+  if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches("main input,main select")){S.dirty=true;return}
+  S.dirty=false;applyLang();
+  const m=$("#main");
+  if(S.err){$("#tabs").innerHTML="";m.innerHTML='<div class="notice err">'+esc(S.err)+'</div>';return}
+  const ready=S.loaded.players&&S.loaded.teams;
+  if(!ready){$("#tabs").innerHTML="";m.innerHTML='<div class="empty">'+(S.slow?esc(t("slow")):esc(t("loading")))+'</div>';return}
+  if(!myP()){$("#tabs").innerHTML="";m.innerHTML=viewJoin();return}
+  renderTabs();
+  const v={home:viewHome,log:viewLog,ch:viewCh,store:viewStore,hist:viewHist,admin:viewAdmin}[tab];
+  m.innerHTML=(S.canWrite?"":'<div class="notice" style="margin-bottom:12px">'+esc(t("readonly"))+'</div>')+v();
+}
+function viewJoin(){
+  const teams=Object.entries(S.teams).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  return '<div class="card" style="max-width:520px;margin:0 auto"><h2>'+t("welcome")+'</h2><p class="muted" style="margin:0">'+t("welcomeSub")+'</p>'+
+  '<label>'+t("nick")+'<input id="jNick" maxlength="30" autocomplete="nickname"></label>'+
+  (teams.length?'<label>'+t("chooseTeam")+'<select id="jTeam"><option value="">—</option>'+teams.map(([id,x])=>'<option value="'+esc(id)+'">'+esc(x.name)+'</option>').join("")+'</select></label>':'')+
+  '<label>'+t(teams.length?"newTeam":"teamName")+'<input id="jNewTeam" maxlength="30" placeholder="'+esc(t("teamName"))+'"></label>'+
+  '<button class="primary" data-act="join-app" type="button">'+t("start")+'</button></div>';
+}
+function weekChart(p){
+  const days=p.days||{};const pts=[];for(let i=6;i>=0;i--){const d=addDays(today(),-i);pts.push({d,v:dayCoins(days[d])})}
+  const max=Math.max(100,...pts.map(x=>x.v));const step=max<=200?50:max<=500?100:200;const top=Math.ceil(max/step)*step;
+  const W=340,H=170,L=34,Rr=8,Tp=18,B=24,ph=H-Tp-B,bw=22,gap=(W-L-Rr)/7;const rtl=lang==="ar";
+  let g='<g class="grid">';for(let v=0;v<=top;v+=step){const y=Tp+ph-(v/top)*ph;g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(v)+'</text>'}g+='</g>';
+  let bars="";pts.forEach((x,i)=>{const pos=rtl?6-i:i;const cx=L+gap*pos+gap/2;const h=Math.max(x.v?3:0,(x.v/top)*ph);const y=Tp+ph-h;const isT=i===6;const dn=T[lang].days[new Date(x.d+"T12:00:00").getDay()];
+    const r=Math.min(4,h);const path=h>0?'M'+(cx-bw/2)+','+(Tp+ph)+'V'+(y+r)+'Q'+(cx-bw/2)+','+y+' '+(cx-bw/2+r)+','+y+'H'+(cx+bw/2-r)+'Q'+(cx+bw/2)+','+y+' '+(cx+bw/2)+','+(y+r)+'V'+(Tp+ph)+'Z':'';
+    bars+='<rect class="hit" x="'+(cx-gap/2)+'" y="'+Tp+'" width="'+gap+'" height="'+ph+'" fill="transparent" tabindex="0" data-tip="'+esc(dn+" "+x.d+": "+fmt(x.v)+" "+t("coins"))+'"/>'+(path?'<path class="bar'+(isT?' today':'')+'" d="'+path+'"/>':'')+
+    '<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">'+esc(dn)+'</text>'+(isT&&x.v?'<text class="val" x="'+cx+'" y="'+(y-5)+'" text-anchor="middle">'+fmt(x.v)+'</text>':'')});
+  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t("chart"))+'">'+g+bars+'</svg>';
+}
+function viewHome(){
+  const p=myP(),st=stats(p),r=(p.days||{})[today()]||{};const ws=weekStart();
+  const wk=rangeScore(p,ws,today(),"coins");
+  // team weekly board
+  const tScore={};for(const [id,x] of Object.entries(S.players)){if(!x.team)continue;tScore[x.team]=(tScore[x.team]||0)+rangeScore(x,ws,today(),"coins")}
+  const tb=Object.entries(tScore).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const pb=Object.entries(S.players).map(([id,x])=>[id,rangeScore(x,ws,today(),"coins")]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const open=Object.entries(S.challenges).filter(([id,c])=>c.status==="open").length;
+  return '<div class="grid">'+
+  '<section class="hero"><div><div class="lbl">'+t("balance")+'</div><div class="bal num">'+fmt(st.balance)+'</div><div class="lbl">'+t("coins")+'</div></div>'+
+  '<div class="side"><span class="lbl">'+t("yourTeam")+'</span><b>'+esc(tName(p.team))+'</b><span class="lbl">'+esc(p.nick)+'</span></div></section>'+
+  '<div class="grid g4"><div class="stat"><b>'+fmt(dayCoins(r))+'</b><span>'+t("todayCoins")+'</span></div><div class="stat"><b>'+fmt(st.streak)+'</b><span>'+t("streak")+'</span></div>'+
+  '<div class="stat"><b>'+fmt(wk)+'</b><span>'+t("week")+'</span></div><div class="stat"><b>'+fmt(daySteps(r))+'</b><span>'+t("steps")+' · '+t("today")+'</span></div></div>'+
+  '<div class="grid g2"><section class="card"><div class="row between"><h3>'+t("chart")+'</h3><button type="button" class="primary" data-goto="log">'+t("log")+'</button></div>'+weekChart(p)+'</section>'+
+  '<section class="card"><h3>'+t("teamBoard")+'</h3>'+board(tb.map(([id,v])=>[tName(id),v,id===p.team]))+'<h3>'+t("soloBoard")+'</h3>'+board(pb.map(([id,v])=>[pName(id)+(id===S.me?" ("+t("you")+")":""),v,id===S.me]))+
+  (open?'<button type="button" data-goto="ch">'+t("ch")+' · '+fmt(open)+'</button>':'')+'</section></div>'+
+  '<section class="card"><h3>'+t("rules")+'</h3><div class="grid g2 small"><span>'+t("steps")+': '+t("rStep")+'</span><span>'+t("workout")+': '+t("rWork")+'</span><span>'+t("water")+': '+t("rWater")+'</span><span>'+t("sleep")+': '+t("rSleep")+'</span><span>'+t("rStreak")+'</span></div></section></div>';
+}
+function board(rows){if(!rows.length)return '<div class="empty small">'+t("noPart")+'</div>';
+  return '<div class="list">'+rows.map((r,i)=>'<div><span class="row"><span class="rank'+(i===0&&r[1]>0?' r1':'')+'">'+fmt(i+1)+'</span>'+(r[2]?'<b>'+esc(r[0])+'</b>':esc(r[0]))+'</span>'+coin(r[1])+'</div>').join("")+'</div>'}
+function viewLog(){
+  const p=myP(),r=(p.days||{})[today()]||{};const live=W.on?W.base+W.count:(r.stepsSensor||0);
+  const sp=Math.min(100,daySteps(r)/100);
+  return '<div class="grid">'+
+  '<section class="card"><div class="row between"><h2>'+t("steps")+'</h2>'+coin(Math.floor(Math.min(daySteps(r)+(W.on?W.count:0),R.stepCap)/R.stepPer)*R.stepCoins)+'</div>'+
+  '<div class="walk'+(W.on?' on':'')+'"><div class="big" id="walkNum">'+fmt(live+(r.stepsManual||0))+'</div><div class="small muted">'+(W.on?t("walking"):t("rStep"))+'</div>'+
+  (W.na?'':'<button type="button" class="'+(W.on?'danger':'primary')+'" data-act="walk">'+(W.on?t("stopWalk"):t("startWalk"))+'</button>')+'</div>'+
+  '<div class="meter"><i style="width:'+sp+'%"></i></div>'+
+  (W.na?'<div class="notice">'+esc(W.na)+'</div><div class="row"><input id="mSteps" type="number" inputmode="numeric" min="0" max="30000" step="100" placeholder="'+esc(t("manualSteps"))+'" style="flex:1;min-width:0"><button type="button" class="primary" data-act="add-steps">'+t("add")+'</button></div>':'')+
+  '</section>'+
+  '<section class="card"><div class="act"><span class="ic">'+I.workout+'</span><div><h3>'+t("workout")+'</h3><div class="small muted">'+t("rWork")+'</div></div>'+coin(Math.floor(Math.min(r.workout||0,R.workCap)/R.workPer)*R.workCoins)+'</div>'+
+  '<div class="row between"><span class="num" style="font-size:1.2rem">'+fmt(r.workout||0)+' '+t("min")+'</span><div class="row"><button type="button" data-act="work" data-v="10">+10</button><button type="button" data-act="work" data-v="30">+30</button><button type="button" data-act="work" data-v="-10">−10</button></div></div></section>'+
+  '<section class="card"><div class="act"><span class="ic">'+I.water+'</span><div><h3>'+t("water")+'</h3><div class="small muted">'+t("rWater")+'</div></div>'+coin(Math.min(r.water||0,R.waterCap)*R.water)+'</div>'+
+  '<div class="row between"><span class="num" style="font-size:1.2rem">'+fmt(r.water||0)+' / '+fmt(R.waterCap)+' '+t("cups")+'</span><div class="stepper"><button type="button" data-act="water" data-v="-1" aria-label="-1">−</button><button type="button" class="primary" data-act="water" data-v="1" aria-label="+1">+</button></div></div></section>'+
+  '<section class="card"><div class="act"><span class="ic">'+I.sleep+'</span><div><h3>'+t("sleep")+'</h3><div class="small muted">'+t("rSleep")+'</div></div>'+coin((r.sleep||0)>=R.sleepH?R.sleepCoins:0)+'</div>'+
+  '<div class="row"><label style="flex:1;min-width:0">'+t("sleepHours")+'<input id="sleepH" type="number" inputmode="decimal" min="0" max="14" step="0.5" value="'+esc(r.sleep??"")+'"></label><button type="button" class="primary" data-act="sleep" style="align-self:end">'+t("save")+'</button></div></section>'+
+  '</div>';
+}
+function chView(id,c){
+  const parts=Object.entries(S.players).filter(([pid,x])=>x.joined&&x.joined[id]);
+  const pot=(Number(c.fee)||0)*parts.length+(Number(c.bonus)||0);
+  const me=myP();const iJoined=!!(me.joined&&me.joined[id]);const ended=today()>c.end;
+  let rows;
+  if(c.mode==="team"){const s={};parts.forEach(([pid,x])=>{if(!x.team)return;s[x.team]=(s[x.team]||0)+rangeScore(x,c.start,c.end,c.metric)});rows=Object.entries(s).sort((a,b)=>b[1]-a[1]).map(([tid,v])=>[tName(tid),v,tid===me.team])}
+  else rows=parts.map(([pid,x])=>[pName(pid)+(pid===S.me?" ("+t("you")+")":""),rangeScore(x,c.start,c.end,c.metric),pid===S.me]).sort((a,b)=>b[1]-a[1]);
+  const stPill=c.status==="done"?'<span class="pill">'+t("done")+'</span>':'<span class="pill ok">'+t("open")+'</span>';
+  const win=c.status==="done"?(c.winners&&c.winners.length?'<div class="notice">'+t("winner")+': '+esc(c.mode==="team"?tName(c.winTeam):c.winners.map(pName).join("، "))+' · '+coin(c.paid||pot)+'</div>':'<div class="notice">'+t("noWinner")+'</div>'):"";
+  const fmtRows=rows.map(r=>[r[0],r[1],r[2]]);
+  return '<section class="card"><div class="row between"><h3>'+esc(c.title)+'</h3>'+stPill+'</div>'+
+  '<div class="row small muted"><span class="pill">'+t(c.period==="month"?"monthly":"weekly")+'</span><span class="pill">'+t(c.mode==="team"?"team":"solo")+'</span><span class="pill">'+t(c.metric==="steps"?"mSteps":"mCoins")+'</span><span>'+esc(c.start)+' → '+esc(c.end)+'</span></div>'+
+  '<div class="grid g4"><div class="stat"><b>'+fmt(c.fee)+'</b><span>'+t("fee")+'</span></div><div class="stat"><b>'+fmt(c.bonus)+'</b><span>'+t("bonus")+'</span></div><div class="stat"><b>'+fmt(pot)+'</b><span>'+t("pot")+'</span></div><div class="stat"><b>'+fmt(parts.length)+'</b><span>'+t("participants")+'</span></div></div>'+
+  win+'<h3>'+t("lb")+'</h3>'+(c.metric==="steps"?boardSteps(fmtRows):board(fmtRows))+
+  '<div class="row">'+(c.status==="open"&&!ended?(iJoined?'<span class="pill ok">'+t("joined")+'</span>':'<button type="button" class="coin" data-act="joinch" data-id="'+esc(id)+'"'+(stats(me).balance<c.fee||!S.canWrite?' disabled':'')+'>'+t("join")+' · '+fmt(c.fee)+' '+t("coins")+'</button>'):'')+
+  (S.owner&&c.status==="open"?'<button type="button" class="danger" data-act="settle" data-id="'+esc(id)+'">'+t("settle")+'</button>':'')+'</div></section>';
+}
+function boardSteps(rows){if(!rows.length)return '<div class="empty small">'+t("noPart")+'</div>';return '<div class="list">'+rows.map((r,i)=>'<div><span class="row"><span class="rank'+(i===0&&r[1]>0?' r1':'')+'">'+fmt(i+1)+'</span>'+(r[2]?'<b>'+esc(r[0])+'</b>':esc(r[0]))+'</span><span class="num">'+fmt(r[1])+' '+t("steps")+'</span></div>').join("")+'</div>'}
+function viewCh(){
+  const list=Object.entries(S.challenges).sort((a,b)=>(a[1].status===b[1].status?0:a[1].status==="open"?-1:1)||String(b[1].start).localeCompare(a[1].start));
+  return '<div class="grid">'+(S.owner?'<div class="row"><button type="button" class="primary" data-goto="admin">'+t("create")+'</button></div>':'')+(list.length?list.map(([id,c])=>chView(id,c)).join(""):'<div class="empty">'+t("noCh")+'</div>')+'</div>';
+}
+const CATS=[["all","all"],["restaurant","catR"],["gym","catG"],["sports","catS"],["home","catH"]];
+const itemName=x=>lang==="ar"?(x.name_ar||x.name_en):(x.name_en||x.name_ar);
+function viewStore(){
+  const bal=stats(myP()).balance;
+  const items=Object.entries(S.catalog).filter(([id,x])=>x.active!==false&&(S.cat==="all"||x.cat===S.cat)).sort((a,b)=>a[1].price-b[1].price);
+  const orders=Object.entries(myP().orders||{}).sort((a,b)=>b[1].t-a[1].t);
+  return '<div class="grid"><div class="row between"><div class="chips">'+CATS.map(([k,l])=>'<button type="button" data-cat="'+k+'" aria-pressed="'+(S.cat===k)+'">'+t(l)+'</button>').join("")+'</div>'+coin(bal)+'</div>'+
+  (items.length?'<div class="grid g4">'+items.map(([id,x])=>{const cl=CATS.find(c=>c[0]===x.cat);return '<article class="card item"><div><div class="tag">'+t(cl?cl[1]:"all")+'</div><h3>'+esc(itemName(x))+'</h3></div><div class="row between">'+coin(x.price)+
+    (S.confirm===id?'<span class="row"><button type="button" class="primary" data-act="buy" data-id="'+esc(id)+'">'+t("confirm")+'</button><button type="button" class="ghost" data-act="nobuy">'+t("cancel")+'</button></span>'
+    :'<button type="button" data-act="askbuy" data-id="'+esc(id)+'"'+(bal<x.price||!S.canWrite?' disabled title="'+esc(t("notEnough"))+'"':'')+'>'+(bal<x.price?t("notEnough"):t("buy"))+'</button>')+'</div></article>'}).join("")+'</div>':'<div class="empty">'+t("noItems")+'</div>')+
+  (orders.length?'<section class="card"><h3>'+t("myOrders")+'</h3><div class="list">'+orders.map(([id,o])=>'<div><span>'+esc(o.name)+' · '+coin(o.price)+'</span><span class="row">'+statusPill(o.status)+(o.code?'<span class="num" style="user-select:all">'+esc(o.code)+'</span>':'')+'</span></div>').join("")+'</div></section>':'')+
+  '</div>';
+}
+const statusPill=s=>'<span class="pill '+(s==="delivered"?"ok":s==="rejected"?"bad":"warn")+'">'+t(s||"pending")+'</span>';
+function viewHist(){
+  const p=myP();const rows=[];
+  for(const [d,r] of Object.entries(p.days||{})){const c=dayCoins(r);if(c)rows.push({t:new Date(d+"T23:59:00").getTime(),label:t("dayAct")+" "+d,a:c})}
+  const kmap={fee:"kFee",prize:"kPrize",buy:"kBuy",refund:"kRefund",adj:"kAdj"};
+  for(const l of Object.values(p.ledger||{}))rows.push({t:l.t||0,label:t(kmap[l.k]||"kAdj")+(l.note?" · "+l.note:""),a:Number(l.a)||0});
+  rows.sort((a,b)=>b.t-a.t);const st=stats(p);
+  return '<section class="card"><div class="row between"><h2>'+t("history")+'</h2>'+coin(st.balance)+'</div>'+(st.bonus?'<div class="small muted">'+t("rStreak")+': '+fmt(st.bonus)+'</div>':'')+
+  (rows.length?'<div class="list">'+rows.slice(0,120).map(r=>'<div><span>'+esc(r.label)+'</span><span class="num" style="color:'+(r.a<0?'var(--danger)':'var(--good)')+'">'+(r.a>0?"+":"")+fmt(r.a)+'</span></div>').join("")+'</div>':'<div class="empty">'+t("noHist")+'</div>')+'</section>';
+}
+function viewAdmin(){
+  if(!S.owner)return "";
+  const pend=[];for(const [pid,p] of Object.entries(S.players))for(const [oid,o] of Object.entries(p.orders||{}))if((o.status||"pending")==="pending")pend.push([pid,oid,o]);
+  pend.sort((a,b)=>a[2].t-b[2].t);
+  const items=Object.entries(S.catalog).sort((a,b)=>(a[1].cat||"").localeCompare(b[1].cat||"")||a[1].price-b[1].price);
+  const mem=Object.entries(S.players).map(([id,p])=>[id,p,stats(p)]).sort((a,b)=>b[2].balance-a[2].balance);
+  return '<div class="grid"><div class="notice">'+t("adminNote")+'</div>'+
+  '<section class="card"><h2>'+t("create")+'</h2><div class="grid g2">'+
+  '<label>'+t("title")+'<input id="cTitle" maxlength="60"></label>'+
+  '<label>'+t("period")+'<select id="cPeriod"><option value="week">'+t("weekly")+'</option><option value="month">'+t("monthly")+'</option></select></label>'+
+  '<label>'+t("team")+' / '+t("solo")+'<select id="cMode"><option value="team">'+t("team")+'</option><option value="solo">'+t("solo")+'</option></select></label>'+
+  '<label>'+t("metric")+'<select id="cMetric"><option value="coins">'+t("mCoins")+'</option><option value="steps">'+t("mSteps")+'</option></select></label>'+
+  '<label>'+t("fee")+'<select id="cFee">'+[5,6,7,8,9,10].map(v=>'<option'+(v===5?' selected':'')+'>'+v+'</option>').join("")+'</select></label>'+
+  '<label>'+t("bonus")+'<input id="cBonus" type="number" min="0" step="50" placeholder="200 / 1000"></label>'+
+  '<label>'+t("started")+'<input id="cStart" type="date" value="'+today()+'"></label></div>'+
+  '<div class="small muted">'+(lang==="ar"?"الأسبوعي 7 أيام بجائزة 200 عملة، والشهري 30 يوماً بجائزة 1,000 عملة، ما لم تُحدَّد جائزة أخرى.":"Weekly runs 7 days with a 200-coin bonus, monthly runs 30 days with 1,000, unless you set another bonus.")+'</div>'+
+  '<div><button type="button" class="primary" data-act="mkch">'+t("create")+'</button></div></section>'+
+  '<section class="card"><h2>'+t("orders")+'</h2>'+(pend.length?'<div class="list">'+pend.map(([pid,oid,o])=>'<div><span><b>'+esc(pName(pid))+'</b> · '+esc(o.name)+' · '+coin(o.price)+'<span class="small muted"> · '+esc(new Date(o.t).toLocaleDateString(lang==="ar"?"ar-AE":"en-GB"))+'</span></span><span class="row"><input id="code_'+esc(oid)+'" placeholder="'+esc(t("code"))+'" style="width:150px"><button type="button" class="primary" data-act="deliver" data-p="'+esc(pid)+'" data-id="'+esc(oid)+'">'+t("deliver")+'</button><button type="button" class="danger" data-act="reject" data-p="'+esc(pid)+'" data-id="'+esc(oid)+'">'+t("reject")+'</button></span></div>').join("")+'</div>':'<div class="empty small">'+t("noOrders")+'</div>')+'</section>'+
+  '<section class="card"><h2>'+t("catalog")+'</h2><div class="tablewrap"><table><thead><tr><th>'+t("nameAr")+'</th><th>'+t("nameEn")+'</th><th>'+t("category")+'</th><th>'+t("price")+'</th><th></th></tr></thead><tbody>'+
+  items.map(([id,x])=>'<tr><td>'+esc(x.name_ar)+'</td><td>'+esc(x.name_en)+'</td><td>'+t((CATS.find(c=>c[0]===x.cat)||[0,"all"])[1])+'</td><td><input id="pr_'+esc(id)+'" type="number" min="0" step="50" value="'+esc(x.price)+'" style="width:100px"></td><td class="row"><button type="button" data-act="setprice" data-id="'+esc(id)+'">'+t("save")+'</button><button type="button" class="danger" data-act="delitem" data-id="'+esc(id)+'">'+t("remove")+'</button></td></tr>').join("")+
+  '<tr><td><input id="nAr" maxlength="60"></td><td><input id="nEn" maxlength="60"></td><td><select id="nCat">'+CATS.slice(1).map(([k,l])=>'<option value="'+k+'">'+t(l)+'</option>').join("")+'</select></td><td><input id="nPrice" type="number" min="0" step="50" style="width:100px"></td><td><button type="button" class="primary" data-act="additem">'+t("add")+'</button></td></tr></tbody></table></div></section>'+
+  '<section class="card"><h2>'+t("members")+'</h2><div class="tablewrap"><table><thead><tr><th>'+t("member")+'</th><th>'+t("teamCol")+'</th><th>'+t("balance")+'</th><th>'+t("week")+'</th><th>'+t("streak")+'</th></tr></thead><tbody>'+
+  mem.map(([id,p,st])=>'<tr><td>'+esc(p.nick)+'</td><td>'+esc(tName(p.team))+'</td><td class="num">'+fmt(st.balance)+'</td><td class="num">'+fmt(rangeScore(p,weekStart(),today(),"coins"))+'</td><td class="num">'+fmt(st.streak)+'</td></tr>').join("")+'</tbody></table></div></section></div>';
+}
+
+// ---------- writes ----------
+async function upd(path,data){if(!S.db)return false;try{await S.db.doc(path).update(data);return true}catch(e){fail(e);return false}}
+async function put(path,data){if(!S.db)return false;try{await S.db.doc(path).set(data);return true}catch(e){fail(e);return false}}
+function fail(e){if(e&&e.code==="invalid_argument"&&!S.owner){S.canWrite=false;render()}toast((e&&e.message)||"Error")}
+let saving=Promise.resolve();
+function saveDay(patch){const d=today();const cur=Object.assign({},(myP().days||{})[d]||{},patch);saving=saving.then(()=>upd("players/"+S.me,{days:{[d]:cur}}));return saving}
+
+// ---------- step counter ----------
+const W={on:false,count:0,base:0,na:"",grav:9.8,f:0,above:false,last:0,iv:[],rhythm:false,got:false,lock:null,timer:null,flushT:null,saved:0};
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;W.got=true;
+  const m=Math.hypot(a.x,a.y,a.z);W.grav=W.grav*0.92+m*0.08;W.f=W.f*0.6+(m-W.grav)*0.4;const now=performance.now();
+  if(!W.above&&W.f>1.3){W.above=true;const dt=now-W.last;W.last=now;
+    if(dt>=320&&dt<=1400){W.iv.push(dt);if(W.iv.length>6)W.iv.shift();
+      if(W.iv.length>=4){const mean=W.iv.reduce((s,x)=>s+x,0)/W.iv.length;const sd=Math.sqrt(W.iv.reduce((s,x)=>s+(x-mean)**2,0)/W.iv.length);
+        if(sd/mean<0.3){if(!W.rhythm){W.rhythm=true;W.count+=W.iv.length}else W.count++;const el=$("#walkNum");if(el){const r=(myP().days||{})[today()]||{};el.textContent=fmt(W.base+W.count+(r.stepsManual||0))}}
+        else W.rhythm=false}}
+    else{W.iv=[];W.rhythm=false}}
+  else if(W.above&&W.f<0.4)W.above=false}
+async function startWalk(){
+  try{if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){const res=await DeviceMotionEvent.requestPermission();if(res!=="granted"){W.na=t("sensorDenied");render();return}}}catch(e){W.na=t("sensorDenied");render();return}
+  if(typeof DeviceMotionEvent==="undefined"){W.na=t("sensorNA");render();return}
+  const r=(myP().days||{})[today()]||{};Object.assign(W,{on:true,count:0,saved:0,base:r.stepsSensor||0,got:false,iv:[],rhythm:false});
+  window.addEventListener("devicemotion",onMotion);
+  try{W.lock=await navigator.wakeLock?.request("screen")}catch(e){W.lock=null}
+  W.timer=setTimeout(()=>{if(!W.got){stopWalk(false);W.na=t("sensorNA");render()}},3500);
+  W.flushT=setInterval(flushWalk,30000);render()}
+function flushWalk(){if(W.count!==W.saved){W.saved=W.count;saveDay({stepsSensor:W.base+W.count})}}
+function stopWalk(save=true){window.removeEventListener("devicemotion",onMotion);clearTimeout(W.timer);clearInterval(W.flushT);try{W.lock&&W.lock.release()}catch(e){}W.lock=null;if(save)flushWalk();W.on=false;render()}
+
+// ---------- actions ----------
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="langBtn"){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("fc_lang",lang)}catch(e){}render();return}
+  if(b.dataset.tab||b.dataset.goto){tab=b.dataset.tab||b.dataset.goto;try{localStorage.setItem("fc_tab",tab)}catch(e){}S.confirm=null;render();window.scrollTo(0,0);return}
+  if(b.dataset.cat){S.cat=b.dataset.cat;render();return}
+  const a=b.dataset.act;if(!a)return;const id=b.dataset.id;
+  if(a==="join-app"){const nick=$("#jNick").value.trim();let team=$("#jTeam")?$("#jTeam").value:"";const nt=$("#jNewTeam").value.trim();
+    if(!nick){$("#jNick").focus();return}
+    b.disabled=true;
+    if(nt){const tid="t_"+uid();if(!await put("teams/"+tid,{name:nt.slice(0,30),by:S.me,t:Date.now()})){b.disabled=false;return}team=tid}
+    if(await put("players/"+S.me,{nick:nick.slice(0,30),team:team||"",days:{},ledger:{},orders:{},joined:{},t:Date.now()}))toast(t("saved"));else b.disabled=false;return}
+  if(a==="walk"){W.on?stopWalk():startWalk();return}
+  if(a==="add-steps"){const v=Math.max(0,Math.min(R.stepCap,parseInt($("#mSteps").value,10)||0));if(!v)return;const r=(myP().days||{})[today()]||{};await saveDay({stepsManual:Math.min(R.stepCap,(r.stepsManual||0)+v)});toast(t("saved"));return}
+  if(a==="work"){const r=(myP().days||{})[today()]||{};const v=Math.max(0,Math.min(R.workCap,(r.workout||0)+Number(b.dataset.v)));saveDay({workout:v});return}
+  if(a==="water"){const r=(myP().days||{})[today()]||{};const v=Math.max(0,Math.min(12,(r.water||0)+Number(b.dataset.v)));saveDay({water:v});return}
+  if(a==="sleep"){const v=Math.max(0,Math.min(14,parseFloat($("#sleepH").value)||0));document.activeElement.blur();await saveDay({sleep:v});toast(t("saved"));return}
+  if(a==="joinch"){const c=S.challenges[id];if(!c)return;const p=myP();if(p.joined&&p.joined[id])return;if(stats(p).balance<c.fee){toast(t("notEnough"));return}
+    b.disabled=true;if(await upd("players/"+S.me,{joined:{[id]:true},ledger:{["fee_"+id]:{a:-Number(c.fee),k:"fee",note:c.title,ref:id,t:Date.now()}}}))toast(t("paidFee"));return}
+  if(a==="askbuy"){S.confirm=id;render();return}
+  if(a==="nobuy"){S.confirm=null;render();return}
+  if(a==="buy"){const x=S.catalog[id];if(!x)return;if(stats(myP()).balance<x.price){toast(t("notEnough"));return}
+    b.disabled=true;const oid="o_"+uid();const now=Date.now();const name=itemName(x);
+    if(await upd("players/"+S.me,{orders:{[oid]:{item:id,name,price:Number(x.price),status:"pending",t:now}},ledger:{["buy_"+oid]:{a:-Number(x.price),k:"buy",note:name,ref:oid,t:now}}})){S.confirm=null;toast(t("bought"))}return}
+  // admin
+  if(!S.owner)return;
+  if(a==="mkch"){const title=$("#cTitle").value.trim();if(!title){$("#cTitle").focus();return}const period=$("#cPeriod").value;const start=$("#cStart").value||today();
+    const bonusIn=$("#cBonus").value;const bonus=bonusIn===""?(period==="month"?1000:200):Math.max(0,parseInt(bonusIn,10)||0);
+    const c={title:title.slice(0,60),period,mode:$("#cMode").value,metric:$("#cMetric").value,fee:Number($("#cFee").value),bonus,start,end:addDays(start,period==="month"?29:6),status:"open",t:Date.now()};
+    b.disabled=true;if(await put("challenges/c_"+uid(),c)){toast(t("saved"));tab="ch";render()}else b.disabled=false;return}
+  if(a==="settle"){const c=S.challenges[id];if(!c||c.status!=="open")return;b.disabled=true;
+    const parts=Object.entries(S.players).filter(([pid,x])=>x.joined&&x.joined[id]);const pot=(Number(c.fee)||0)*parts.length+(Number(c.bonus)||0);
+    let winners=[],winTeam="";
+    if(parts.length){if(c.mode==="team"){const s={};parts.forEach(([pid,x])=>{if(x.team)s[x.team]=(s[x.team]||0)+rangeScore(x,c.start,c.end,c.metric)});const best=Object.entries(s).sort((a,b)=>b[1]-a[1])[0];if(best){winTeam=best[0];winners=parts.filter(([pid,x])=>x.team===winTeam).map(([pid])=>pid)}}
+      else{const sc=parts.map(([pid,x])=>[pid,rangeScore(x,c.start,c.end,c.metric)]);const top=Math.max(...sc.map(x=>x[1]));winners=sc.filter(x=>x[1]===top).map(x=>x[0])}}
+    const share=winners.length?Math.floor(pot/winners.length):0;
+    for(const w of winners){if(!await upd("players/"+w,{ledger:{["prize_"+id]:{a:share,k:"prize",note:c.title,ref:id,t:Date.now()}}})){b.disabled=false;return}}
+    if(await upd("challenges/"+id,{status:"done",winners,winTeam,paid:share*winners.length,settledAt:Date.now()}))toast(t("settled"));return}
+  if(a==="deliver"||a==="reject"){const pid=b.dataset.p;const o=((S.players[pid]||{}).orders||{})[id];if(!o)return;b.disabled=true;
+    if(a==="deliver"){const code=($("#code_"+id)||{}).value||"";await upd("players/"+pid,{orders:{[id]:{status:"delivered",code:code.trim().slice(0,80),dt:Date.now()}}})}
+    else await upd("players/"+pid,{orders:{[id]:{status:"rejected",dt:Date.now()}},ledger:{["refund_"+id]:{a:Number(o.price),k:"refund",note:o.name,ref:id,t:Date.now()}}});
+    return}
+  if(a==="setprice"){const v=Math.max(0,parseInt($("#pr_"+id).value,10)||0);document.activeElement.blur();if(await upd("catalog/"+id,{price:v}))toast(t("saved"));return}
+  if(a==="delitem"){if(S.db){try{await S.db.doc("catalog/"+id).delete()}catch(e){fail(e)}}return}
+  if(a==="additem"){const ar=$("#nAr").value.trim(),en=$("#nEn").value.trim(),price=parseInt($("#nPrice").value,10)||0;if(!(ar||en)||!price)return;document.activeElement.blur();
+    if(await put("catalog/i_"+uid(),{name_ar:ar||en,name_en:en||ar,cat:$("#nCat").value,price,active:true}))toast(t("saved"));return}
+});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(S.dirty)render()},0));
+const tip=$("#tip");
+document.addEventListener("pointerover",e=>{const h=e.target.closest&&e.target.closest("[data-tip]");if(!h){tip.hidden=true;return}tip.textContent=h.dataset.tip;tip.hidden=false});
+document.addEventListener("pointermove",e=>{if(!tip.hidden){tip.style.left=Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+12)+"px";tip.style.top=(e.clientY-34)+"px"}});
+document.addEventListener("focusin",e=>{const h=e.target.closest&&e.target.closest("[data-tip]");if(h){const r=h.getBoundingClientRect();tip.textContent=h.dataset.tip;tip.hidden=false;tip.style.left=Math.max(8,r.left)+"px";tip.style.top=(r.top-30)+"px"}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&W.on)stopWalk()});
+
+// ---------- boot ----------
+applyLang();render();
+(async()=>{
+  const cl=window.claude;if(!cl||!cl.use){S.err=t("noDb");render();return}
+  const [db,user]=await Promise.all([cl.use("db"),cl.use("user")]);
+  if(!db||!user){S.err=t("noDb");render();return}
+  S.db=db;S.user=user;S.me=await user.id();S.owner=await user.isOwner();
+  if(!S.me){S.err=t("noDb");render();return}
+  const cw=await user.can("data.write");if(cw===false&&!S.owner)S.canWrite=false;
+  const slow=setTimeout(()=>{S.slow=true;render()},10000);
+  const sub=(name)=>db.collection(name).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{if(d.exists)o[d.id]=d.data()});S[name]=o;if(!snap.metadata.fromCache){S.loaded[name]=true;if(S.loaded.players&&S.loaded.teams)clearTimeout(slow)}else if(Object.keys(o).length)S.loaded[name]=true;render()},e=>{S.loaded[name]=true;if(name==="players")S.err=(e&&e.message)||t("slow");render()});
+  ["players","teams","challenges","catalog"].forEach(sub);
+})();
+})();
+</script>
